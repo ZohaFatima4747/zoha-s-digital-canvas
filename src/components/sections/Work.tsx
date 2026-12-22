@@ -94,8 +94,10 @@ export function Work() {
       const width = cards[0]?.offsetWidth ?? viewport * 0.82;
       return (width + Math.max(20, viewport * 0.025)) * cards.length;
     };
+    // Touch is handled with touch events below: phones (notably iOS Safari) can cancel a
+    // pointer gesture before it becomes a swipe, which left the gallery stuck under the finger.
     const pointerDown = (event: PointerEvent) => {
-      if (!event.isPrimary || event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0 || event.pointerType === "touch") return;
       gesture = { id: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, dragging: false };
     };
     const pointerMove = (event: PointerEvent) => {
@@ -105,7 +107,11 @@ export function Work() {
       if (!gesture.dragging) {
         if (!isMarqueeDrag(dx, dy)) return;
         gesture.dragging = true;
-        container.setPointerCapture(event.pointerId);
+        try {
+          container.setPointerCapture(event.pointerId);
+        } catch {
+          // The pointer already ended; the drag still works without capture.
+        }
         container.dataset["dragging"] = "true";
       }
       progress = dragMarquee(progress, event.clientX - gesture.lastX, getLoopWidth());
@@ -119,6 +125,38 @@ export function Work() {
       delete container.dataset["dragging"];
       if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
       paused.current = desktopPointer.matches && Boolean(container.querySelector(".work-marquee-image:hover, .work-marquee-image:focus-within"));
+    };
+    let touch: { startX: number; startY: number; lastX: number; dragging: boolean; vertical: boolean } | undefined;
+    const touchStart = (event: TouchEvent) => {
+      const point = event.touches[0];
+      if (!point || event.touches.length > 1) {
+        touch = undefined;
+        return;
+      }
+      touch = { startX: point.clientX, startY: point.clientY, lastX: point.clientX, dragging: false, vertical: false };
+    };
+    const touchMove = (event: TouchEvent) => {
+      const point = event.touches[0];
+      if (!touch || !point || touch.vertical) return;
+      const dx = point.clientX - touch.startX;
+      const dy = point.clientY - touch.startY;
+      if (!touch.dragging) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+          touch.vertical = true; // let the page scroll
+          return;
+        }
+        if (!isMarqueeDrag(dx, dy)) return;
+        touch.dragging = true;
+        container.dataset["dragging"] = "true";
+      }
+      if (event.cancelable) event.preventDefault();
+      progress = dragMarquee(progress, point.clientX - touch.lastX, getLoopWidth());
+      touch.lastX = point.clientX;
+    };
+    const touchEnd = () => {
+      if (touch?.dragging) suppressClickUntil = performance.now() + 400;
+      touch = undefined;
+      delete container.dataset["dragging"];
     };
     const preventDragClick = (event: MouseEvent) => {
       if (performance.now() >= suppressClickUntil) return;
@@ -141,6 +179,10 @@ export function Work() {
     container.addEventListener("click", preventDragClick, true);
     container.addEventListener("dragstart", preventNativeDrag);
     container.addEventListener("wheel", wheel, { passive: false });
+    container.addEventListener("touchstart", touchStart, { passive: true });
+    container.addEventListener("touchmove", touchMove, { passive: false });
+    container.addEventListener("touchend", touchEnd);
+    container.addEventListener("touchcancel", touchEnd);
     const sizeStage = () => {
       if (desktopPointer.matches) {
         container.style.height = "";
@@ -158,13 +200,14 @@ export function Work() {
     sizeStage();
 
     const positionCards = (now: number) => {
-      const dt = Math.min((now - previous) / 1000, 0.05);
+      // Allow longer frames so the loop keeps its real speed on slower phones (0.05s made it crawl).
+      const dt = Math.min((now - previous) / 1000, 0.25);
       previous = now;
       const viewport = container.clientWidth;
       const cardWidth = cards[0]?.offsetWidth ?? viewport * 0.82;
       const spacing = cardWidth + Math.max(20, viewport * 0.025);
       const loopWidth = spacing * cards.length;
-      progress = advanceMarquee(progress, dt, marqueeSpeed(viewport), loopWidth, paused.current || Boolean(gesture) || now < wheelPauseUntil);
+      progress = advanceMarquee(progress, dt, marqueeSpeed(viewport), loopWidth, paused.current || Boolean(gesture) || Boolean(touch?.dragging) || now < wheelPauseUntil);
 
       cards.forEach((card, index) => {
         const raw = index * spacing - progress;
@@ -193,6 +236,10 @@ export function Work() {
       container.removeEventListener("click", preventDragClick, true);
       container.removeEventListener("dragstart", preventNativeDrag);
       container.removeEventListener("wheel", wheel);
+      container.removeEventListener("touchstart", touchStart);
+      container.removeEventListener("touchmove", touchMove);
+      container.removeEventListener("touchend", touchEnd);
+      container.removeEventListener("touchcancel", touchEnd);
       paused.current = false;
     };
   }, []);

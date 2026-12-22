@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useReducedMotion } from "@/lib/motion";
+import { useInView, useReducedMotion } from "@/lib/motion";
 
 const INK = "#2b2a26";
 const OLIVE = "#5b6247";
@@ -114,17 +114,21 @@ function Contours({ reduced }: { reduced: boolean }) {
 
 export default function HeroScene() {
   const reduced = useReducedMotion();
+  const wrapper = useRef<HTMLDivElement>(null);
+  const inView = useInView(wrapper);
 
   return (
+    <div ref={wrapper} className="h-full w-full">
     <Canvas
       dpr={[1, 1.6]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       camera={{ position: [0, 0.2, 6.2], fov: 46 }}
-      frameloop="always"
+      frameloop={inView ? "always" : "never"}
     >
       <ambientLight intensity={1.1} />
       <WaveField reduced={reduced} />
       <Contours reduced={reduced} />
     </Canvas>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useState } from "react";
 
 export function useReducedMotion() {
@@ -10,6 +11,19 @@ export function useReducedMotion() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
   return reduced;
+}
+
+/** True while the element is on screen, so heavy animations can stop off-screen. */
+export function useInView<T extends Element>(ref: React.RefObject<T | null>, rootMargin = "100px") {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)), { rootMargin });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, rootMargin]);
+  return inView;
 }
 
 export function useHydrated() {

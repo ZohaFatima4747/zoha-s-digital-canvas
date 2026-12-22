@@ -2,6 +2,7 @@ import celestra from "@/assets/celestra-preview.jpg";
 import broast from "@/assets/broast-preview.jpg";
 import portfolio from "@/assets/portfolio-preview.jpg";
 import mapsProject from "@/assets/maps-project.jpg";
+import smmnova from "@/assets/smmnova-preview.png";
 import quranAcademy from "@/assets/quran-academy.jpg.asset.json";
 import instagramAutomation from "@/assets/instagram-automation.jpg.asset.json";
 
@@ -107,6 +108,29 @@ export const projects: Project[] = [
     summary: "An n8n-powered Instagram lead automation workflow that streamlines lead handling and reduces manual work.",
     modules: ["Instagram lead handling", "Automated workflow"],
     tech: ["n8n", "Instagram API", "Workflow Automation"],
+  },
+  {
+    index: "07",
+    slug: "smmnova",
+    title: "SMMNova",
+    kind: "SMM Panel / SaaS Platform",
+    note: "Real client project",
+    href: "https://smmnova-web.vercel.app/",
+    image: smmnova,
+    summary:
+      "A full social media marketing platform where creators, brands and agencies buy followers, views and engagement across Instagram, TikTok, YouTube and more — paid from one wallet. Every order is placed with the supplier automatically, tracked live, and anything not delivered is credited back to the customer's wallet.",
+    modules: [
+      "Customer Dashboard",
+      "Wallet & Deposits",
+      "Live Order Tracking",
+      "Automatic Refunds",
+      "Admin Panel",
+      "Supplier API Integration",
+      "Background Jobs",
+      "Service Catalogue & Pricing",
+    ],
+    tech: ["Next.js", "React", "TypeScript", "Supabase", "PostgreSQL", "Vercel"],
+    deployment: "Vercel",
   },
 ];
 

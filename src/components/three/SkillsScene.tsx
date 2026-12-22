@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import { useReducedMotion } from "@/lib/motion";
+import { useInView, useReducedMotion } from "@/lib/motion";
 
 const OLIVE = "#5b6247";
 const CHAMPAGNE = "#cbb489";
@@ -127,10 +127,14 @@ function Constellation({ reduced }: { reduced: boolean }) {
 
 export default function SkillsScene() {
   const reduced = useReducedMotion();
+  const wrapper = useRef<HTMLDivElement>(null);
+  const inView = useInView(wrapper);
   return (
+    <div ref={wrapper} className="h-full w-full">
     <Canvas
       dpr={[1, 1.6]}
       gl={{ antialias: true, alpha: true }}
+      frameloop={inView ? "always" : "never"}
       camera={{ position: [0, 0, 6.6], fov: 45 }}
     >
       <ambientLight intensity={1.2} />
@@ -144,5 +148,6 @@ export default function SkillsScene() {
         rotateSpeed={0.55}
       />
     </Canvas>
+    </div>
   );
 }
